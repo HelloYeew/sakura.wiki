@@ -17,3 +17,5 @@ The math class reside in `Sakura.Framework.Maths` namespace. In each struct the 
 - [Implicit type conversion](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/user-defined-conversion-operators) between `Sakura.Framework.Maths`, `System.Numerics` and `Silk.NET.Maths`
 
 Note that all of the struct marked as `partial` and have `MathStruct` attribute for the source generator that will generate the method used in that class based on the method in `System.Numerics`.
+
+See `Source Generator > Math struct` for more info on the source generator.

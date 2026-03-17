@@ -2,7 +2,7 @@ This page list the framework API breaking change or some major change to the fra
 
 # 2026/03/18
 
-## Improvement on audio API( [#64](https://github.com/HelloYeew/sakura/pull/64))
+## Improvement on audio API([#64](https://github.com/HelloYeew/sakura/pull/64))
 
 The flow of playing track or sample has been change to better flow.
 

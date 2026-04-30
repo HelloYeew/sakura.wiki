@@ -1,8 +1,33 @@
 This page list the framework API breaking change or some major change to the framework.
 
+# 2026/04/30
+
+## Improve ScrollContainer development experience and UX on use ([#79](https://github.com/HelloYeew/sakura/pull/79))
+
+At first if you need to use the `ScrollContainer` in Sakura Framework you need to do something like this
+
+```csharp
+rightContainer.Add(parentPropertyFlow = new ScrollableContainer() { ... });
+propertyFlow = new FlowContainer() { ... };
+parentPropertyFlow.Add(propertyFlow);
+```
+
+Since if you override the `Child` or `Children` property using object initializer it will break the child inside the `ScrollContainer` (scrollbar, inner container etc.) So that's why the concept of "proxy" container got introduced. Now `Container` will have a "proxy container" that can seperate a list of internal drawable and a drawable that user can touch. So now it's safe to do something like this.
+
+```csharp
+rightContainer.Add(parentPropertyFlow = new ScrollableContainer
+{
+    Child = propertyFlow = new FlowContainer { ... }
+});
+```
+
+See PR for more detail TL;DR : Use `Container.AddInternal()` to add an internal child that you don't want user to touch. And can use normal `Add` for real child.
+
+Note : About the old code you can still using it but I really recommend to using the new syntax for better readibility.
+
 # 2026/03/18
 
-## Improvement on audio API([#64](https://github.com/HelloYeew/sakura/pull/64))
+## Improvement on audio API ([#64](https://github.com/HelloYeew/sakura/pull/64))
 
 The flow of playing track or sample has been change to better flow.
 

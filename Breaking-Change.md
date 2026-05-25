@@ -1,8 +1,14 @@
 This page list the framework API breaking change or some major change to the framework.
 
+# 2026/05/25
+
+## Atlas-related class are now required `IRenderer` in constructor ([#81](https://github.com/HelloYeew/sakura/pull/81))
+
+The class that related to `TextureAtlas` (e.g. `GLTextureManager`, `IFontStore`) now required `IRenderer` in constructor since now the renderer are now deferred for further support for multithread in the future.
+
 # 2026/04/30
 
-## Improve ScrollContainer development experience and UX on use ([#79](https://github.com/HelloYeew/sakura/pull/79))
+## Improve `ScrollContainer` development experience and UX on use ([#79](https://github.com/HelloYeew/sakura/pull/79))
 
 At first if you need to use the `ScrollContainer` in Sakura Framework you need to do something like this
 

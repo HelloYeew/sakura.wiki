@@ -93,7 +93,7 @@ TL;DR : You can process a calculation anythere you like (like use `Task.Run()`) 
 |---|---|---|---|
 |**`ScheduleToMainThread`**|OS Main UI Thread|Operating system window controls, native desktop integrations.|`NSInternalInconsistencyException`/ OS window thread panics.|
 |**`Scheduler.Schedule`**|Game Update Thread|Modifying scene graphs, changing gameplay variables, frame timing.|`InvalidOperationException`(Collection modified concurrent errors).|
-|**`ScheduleToDrawThread`**|Graphics/Draw Thread|Generating textures, freeing GPU buffers, talking directly to OpenGL.|**Error 139 (Segmentation Fault)**due to missing active graphics context.|
+|**`ScheduleToDrawThread`**|Graphics/Draw Thread|Generating textures, freeing GPU buffers, talking directly to OpenGL.|Error 139 (Segmentation Fault) due to missing active graphics context.|
 |**`EnqueueAction`**|Audio Processing Thread|Tweaking BASS stream properties (volume, pan, playback state).|`BASS_ERROR_HANDLE` or weird pop sound|
 
 Note : To prevent a GC spikes in scheduler when run a multithread since GC is the worst enemy when create a game especially Gen 2 GC. So when you pass an inline lambda to the scheduler that uses a local variable or class member, C# allocates a hidden "closure" class on the managed heap. If you do this reoeatedly (e.g. frequent called method or an update loop) you will trigger a massive gen 0 GC pressure that can lead to micro stutter.
@@ -102,7 +102,7 @@ Note : To prevent a GC spikes in scheduler when run a multithread since GC is th
 // ❌ BAD : Allocating a hidden closure object on the heap every time.
 public void TriggerFade()
 {
-    // This creates a new allocation every time it is called
+    // this creates a new allocation every time it is called
     Scheduler.Add(() => this.Alpha = 0.5f); 
 }
 

@@ -106,7 +106,7 @@ public void TriggerFade()
     Scheduler.Add(() => this.Alpha = 0.5f); 
 }
 
-// **✅ GOOD:** Cache the delegate if you need to schedule it frequently.
+// ✅ GOOD : Cache the delegate if you need to schedule it frequently.
 
 private Action fadeAction;
 

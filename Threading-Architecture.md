@@ -20,7 +20,7 @@ Sakura support a dynamic frame limiting system for balancing the performance and
 
 Note : Framework's default keybind for switching frame limiter is `Ctrl + F10` and the settings will be saved in `FrameworkConfigManager` so it will persist between application restart.
 
-Note about unlimited mode : In unlimited mode, the draw thread will run as fast as the GPU allow which can cause thermal throttling and OS starvation. So we recommend to use this mode only for benchmarking only. So to prevent this problem, Sakura limit a maximum CPU frequency to 1000 Hz for all thread (since some display, the Limit8x can exceed 1000 Hz), to unblock this limit you can set `HostOptions.LimitUnlimitedUpdateRate` to `false`.
+Note about unlimited mode : In unlimited mode, the draw thread will run as fast as the GPU allow which can cause thermal throttling and OS starvation. So we recommend to use this mode only for benchmarking only. So to prevent this problem about user complaint on unlimited mode, Sakura limit a maximum CPU frequency to 1000 Hz for all thread (since some display, the Limit8x can exceed 1000 Hz), to unblock this limit you can set `HostOptions.LimitUnlimitedUpdateRate` to `false`.
 
 ## Thread workload
 
@@ -59,7 +59,7 @@ To prevent race conditions and ensure thread safety, Sakura utilized several str
 
 ## Schedulers and Thread Routing
 
-It's commot to need to mutate the state of the framework's component from an asynchronous callback or from different thread. Sakura handles this via strict routing mechanisms.
+It's common to need to mutate the state of the framework's component from an asynchronous callback or from different thread. Sakura handles this via strict routing mechanisms.
 
 - The Update scheduler : Every drawable contains a `Scheduler`. If a background task (e.g. web request, file load) need to change a UI element, it must enqueue the action via `Scheduler.Add()`. The update thread will execute this action safely during its next loop.
 - The draw thread queue : Background thread cannot load textures directly into OpenGL, when an image finishes decoding on a background ThreadPool thread, The actual texture upload is queue from the draw thread using `Renderer.ScheduleToDrawThread()`

@@ -1,5 +1,11 @@
 This page list the framework API breaking change or some major change to the framework.
 
+# 2026/05/27
+
+## Add multi-thread execution mode ([#83](https://github.com/HelloYeew/sakura/pull/83))
+
+Sakura now support multi-thread execution mode that allow for better performance and latency. There are some notice in the code flow change anout mutating some window or the part that's on the other thread. See [threading documentation](Threading-Architecture.md) for more detail. Note that the default execution mode is still single-thread but the settings already saved in `FrameworkConfigManager` so you can use `Ctrl + F7` to switch between single-thread and multi-thread execution mode.
+
 # 2026/05/25
 
 ## Atlas-related class are now required `IRenderer` in constructor ([#81](https://github.com/HelloYeew/sakura/pull/81))

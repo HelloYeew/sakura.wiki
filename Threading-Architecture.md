@@ -63,7 +63,7 @@ It's common to need to mutate the state of the framework's component from an asy
 
 - The Update scheduler : Every drawable contains a `Scheduler`. If a background task (e.g. web request, file load) need to change a UI element, it must enqueue the action via `Scheduler.Add()`. The update thread will execute this action safely during its next loop.
 - The draw thread queue : Background thread cannot load textures directly into OpenGL, when an image finishes decoding on a background ThreadPool thread, The actual texture upload is queue from the draw thread using `Renderer.ScheduleToDrawThread()`
-- Asynchronous loading : TODO
+- Asynchronous loading : See below
 
 ### When and where needed to use
 
@@ -96,7 +96,7 @@ TL;DR : You can process a calculation anythere you like (like use `Task.Run()`) 
 |**`ScheduleToDrawThread`**|Graphics/Draw Thread|Generating textures, freeing GPU buffers, talking directly to OpenGL.|Error 139 (Segmentation Fault) due to missing active graphics context.|
 |**`EnqueueAction`**|Audio Processing Thread|Tweaking BASS stream properties (volume, pan, playback state).|`BASS_ERROR_HANDLE` or weird pop sound|
 
-Note : To prevent a GC spikes in scheduler when run a multithread since GC is the worst enemy when create a game especially Gen 2 GC. So when you pass an inline lambda to the scheduler that uses a local variable or class member, C# allocates a hidden "closure" class on the managed heap. If you do this reoeatedly (e.g. frequent called method or an update loop) you will trigger a massive gen 0 GC pressure that can lead to micro stutter.
+Note : To prevent a GC spikes in scheduler when run a multithread since GC is the worst enemy when create a game especially Gen 2 GC. So when you pass an inline lambda to the scheduler that uses a local variable or class member, C# allocates a hidden "closure" class on the managed heap. If you do this repeatedly (e.g. frequent called method or an update loop) you will trigger a massive gen 0 GC pressure that can lead to micro stutter.
 
 ```csharp
 // ❌ BAD : Allocating a hidden closure object on the heap every time.
@@ -122,3 +122,67 @@ public void TriggerFade()
     Scheduler.Add(fadeAction); // zero allocation
 }
 ```
+
+## Asynchronous loading
+
+Sakura put a heavy emphasis on non-blocking loading to ensure that the update and draw thread remain fluid, preventing stuttering and frame drops. Whenever a component requires heavy initialization (e.g. parsing files, allocating large arrays, complex nested layouts) it should be loaded asynchronously.
+
+The framework handles this safely via the `LoadComponentAsync<T>()` method which is available on all `Drawable` components.
+
+### Basic usage
+
+When you call `LoadComponentAsync`, the framework offloads the component's `Load()` method to a background thread. Once the background initialization finishes, the framework automatically uses the target's `Scheduler` to safely route your callback back to the update thread.
+
+```csharp
+public class MainMenuScreen : Container
+{
+    private LoadingSpinner spinner;
+
+    public MainMenuScreen()
+    {
+        // added synchronously because it is lightweight
+        Add(spinner = new LoadingSpinner { 
+            Anchor = Anchor.Centre 
+        });
+    }
+
+    public void OnPlayButtonClicked()
+    {
+        spinner.Show();
+        var gameplayScreen = new GameplayScreen();
+
+        // this is fire and forget, so the spinner will spin until loading finishes
+        LoadComponentAsync(gameplayScreen, loadedScreen => 
+        {
+            // this callback safely executes on the main Update thread once ready.
+            spinner.Hide();
+            Add(loadedScreen);
+        });
+    }
+}
+```
+
+Critical rule : Never block the update thread by calling `.Wait()` or `Thread.Sleep()` on the returned `Task`. Always rely on the callback action to handle the component once it's ready.
+
+### Long-Running Loads with `[LongRunningLoad]`
+
+For components that perform exceptionally heavy I/O operations like network requests or large file parsing or downloads. You should mark the class with the `[LongRunningLoad]` attribute.
+
+```csharp
+[LongRunningLoad]
+public class ReallyLongLeaderboard : Container
+{
+    public override void Load()
+    {
+        base.Load();
+        
+        // really heavy operation!
+        FetchDataFromApi(); 
+    }
+}
+```
+
+Attaching this attribute enforces two strict behaviors to protect the framework's architecture:
+
+- Dedicated thread pool isolation: `[LongRunningLoad]` components are routed to a specialized `LongRunning` task pool. This ensures that a stalled network request doesn't consume standard worker threads and starve normal async UI components from loading.
+- Strict async enforcement: You **must** load these components via `LoadComponentAsync`. If you attempt to load them synchronously (e.g., by directly calling `Add(new ReallyLongLeaderboard())`), the framework will aggressively throw an `InvalidOperationException` and abort the addition. This guarantees that heavy payloads can never accidentally freeze the main update loop.

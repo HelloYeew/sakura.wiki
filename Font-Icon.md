@@ -155,6 +155,7 @@ new SpriteText
     Text = char.ConvertFromUtf32(0xe001),
     Font = FontUsage.Default.With(family: "MyIcons", size: 24),
 }
+```
 
 Recommend : Define a typed enum
 

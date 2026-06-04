@@ -1,5 +1,164 @@
 This page list the framework API breaking change or some major change to the framework.
 
+# 2026/06/04
+
+## Decouple framework renderer-related class from OpenGL-specific to general class ([#94](https://github.com/HelloYeew/sakura/pull/94))
+
+All class that has `GL` handle inside are now got decoupled to be more general for support for further renderer.
+
+- `Texture.GlTexture` got removed, replaced with `Texture.BackendTexture`
+
+Before :
+
+```csharp
+texture.GlTexture.Handle // uint
+texture.GlTexture.Dispose()
+```
+After :
+
+```csharp
+texture.BackendTexture?.Handle // nint
+texture.BackendTexture?.Dispose()
+```
+
+Cast to `GLTexture` inside GL-specific code if you need the raw `uint` handle like before.
+
+```csharp
+((GLTexture)texture.BackendTexture!).GLHandle
+```
+
+- `Texture` constructor got replaced from `GLTexture` to `INativeTexture`
+
+Before :
+
+```csharp
+new Texture(glTexture)
+new Texture(glTexture, uvRect)
+```
+
+After :
+
+```csharp
+new Texture(backendTexture) // INativeTexture
+new Texture(backendTexture, uvRect)
+```
+
+- `GLTexture.Handle` (uint) renamed to `GLTexture.GLHandle` (uint) + new `Handle` (nint)
+
+Before :
+
+```csharp
+uint h = glTexture.Handle;
+```
+
+After :
+
+```csharp
+uint h = glTexture.GLHandle; // for GL-specific code
+nint h = glTexture.Handle; // backend-agnostic handle (INativeTexture)
+```
+
+- `IGraphicsSurface` restructured
+
+`GetFunctionAddress`, `MakeCurrent`, `ClearCurrent` got moved to `IOpenGLGraphicsSurface` since it's GL-specific. Or use the new `IWindow.MakeCurrent()` / `IWindow.ClearCurrent()` methods if you hold an `IWindow`.
+
+Before :
+
+```csharp
+surface.GetFunctionAddress
+surface.MakeCurrent()
+surface.ClearCurrent()
+```
+
+After :
+
+```csharp
+var glSurface = (IOpenGLGraphicsSurface)surface;
+glSurface.GetFunctionAddress
+glSurface.MakeCurrent()
+glSurface.ClearCurrent()
+```
+
+Based on this change, IWindow required 2 new methods
+
+```csharp
+void MakeCurrent();
+void ClearCurrent();
+```
+
+- `IRenderer` new required members
+
+Due to changed in shader resource loading to make code outside framework code can use and shader now not OpenGL-specific, `IRenderer` must now implement these 2 members
+
+```csharp
+Storage ShaderStorage { get; set; }
+IShader CreateShader(Storage storage, string vertexPath, string fragmentPath);
+```
+
+- `IShader` new required member
+
+For using in video shader, `IShader` now required a new method
+
+```csharp
+void SetUniform(string name, float[] mat3x3);
+```
+
+- `Shader` class got renamed to `GLShader`
+
+Before :
+
+```csharp
+var shader = new Shader(gl, storage, "my.vert", "my.frag");
+```
+
+After :
+
+```csharp
+var shader = new GLShader(gl, storage, "my.vert", "my.frag");
+```
+
+The `ShaderSource` enum now got removed due to the refactor on shader resource loading, the `(GL, string, string, ShaderSource) `constructor is now just `(GL, string, string)`.
+
+- `GLShader` shader loading now requires a `Storage`
+
+The old string resource path constructors are gone. Use `Storage`-based loading or the renderer factory instead.
+
+Before :
+
+```csharp
+new Shader(gl, "Resources/Shaders/my.vert", "Resources/Shaders/my.frag")
+new Shader(gl, "Resources/Shaders/my.vert", "Resources/Shaders/my.frag", assembly)
+Shader.FromStorage(gl, storage, "my.vert", "my.frag")
+```
+
+After :
+
+```csharp
+renderer.CreateShader(myStorage, "my.vert", "my.frag") // Preferred — backend-agnostic
+new GLShader(gl, storage, "my.vert", "my.frag") // Framework-internal GL only
+```
+
+- `VideoDecoder` / `VideoStore` constructors GL parameter removed
+
+Before :
+
+```csharp
+new VideoDecoder(renderer, gl, textureManager, stream)
+new VideoStore(storage, renderer, gl, textureManager)
+```
+
+After :
+
+```csharp
+new VideoDecoder(renderer, textureManager, stream)
+new VideoStore(storage, renderer, textureManager)
+```
+
+- `HeadlessTextureManager` reflection hack got removed
+
+Before this change, since `TextureManager` required `GLTexture` so we hacked this by use `RuntimeHelpers.GetUninitializedObject` and reflection. THis now initialize `HeadlessNativeTexture` instead.
+
+
 # 2026/05/27
 
 ## Add multi-thread execution mode ([#83](https://github.com/HelloYeew/sakura/pull/83))

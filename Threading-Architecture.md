@@ -26,7 +26,7 @@ Note about unlimited mode : In unlimited mode, the draw thread will run as fast 
 
 1. Input thread : Run on the main OS thread since windowing toolkit required that the window events must be polled on the thread that created the window. So the main OS thread act as the input thread
     - Target frequency : 1000 Hz
-    - Responsibility : Pumps OS-level events (mouse, keyboard, window, resizes) via SDL2
+    - Responsibility : Pumps OS-level events (mouse, keyboard, window, resizes) via SDL3
     - Safety : The framework will pack the event as an action and pushes in a thread-safe concurrent queue (`inputQueue`)
 
 2. Audio thread : Independent thread for manage the framework's audio subsystem.

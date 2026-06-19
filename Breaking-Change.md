@@ -1,5 +1,15 @@
 This page list the framework API breaking change or some major change to the framework.
 
+# 2026/06/09
+
+## Add source generator support for DI and code analyzer ([#102](https://github.com/HelloYeew/sakura/pull/102))
+
+From this PR, the DI container now use source generator instead of reflection on binding dependency to the drawable. Everything should be work fine but all drawable should be change to using `partial` keyword for support source generator. The reflection still use as a fallback for old app. You can see the warning via Sakura's new code analyzer and logger warning when run in debug mode.
+
+```
+[runtime] 2026-06-09 07:39:49 [debug]: Reflection fallback used for type 'Sakura.Framework.Graphics.UserInterface.BasicCheckbox', Consider making it partial to enable source generation.
+```
+
 # 2026/06/04
 
 ## Decouple framework renderer-related class from OpenGL-specific to general class ([#94](https://github.com/HelloYeew/sakura/pull/94))

@@ -6,7 +6,7 @@ The HUD will be drawn in [`CAMetalLayer`](https://developer.apple.com/documentat
 
 ![Metal HUD](metal.png)
 
-All environment variable that Apple provided should be work
+All environment variable that Apple provided should be work, see customization and list of envvar in [documentation](https://developer.apple.com/documentation/xcode/customizing-metal-performance-hud)
 
 ### Usage
 

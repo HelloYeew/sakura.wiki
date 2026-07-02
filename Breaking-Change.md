@@ -1,5 +1,45 @@
 This page list the framework API breaking change or some major change to the framework.
 
+# 2026/07/02 (2026.702.0)
+
+## Add support for using variable font ([#129](https://github.com/HelloYeew/sakura/pull/129))
+
+### `DefaultFontWeights` enum renamed to `FontWeights`
+
+Before:
+
+```csharp
+new FontUsage("NotoSans", weight: DefaultFontWeights.Bold)
+```
+
+After:
+
+```csharp
+new FontUsage("NotoSans", weight: FontWeights.Bold)
+```
+
+### `FontUsage` now has a single constructor
+
+The two old constructors (one `string weight`, one `DefaultFontWeights weight`) were ambiguous when
+`weight` was omitted, so they were merged into one constructor whose `weight` parameter is a new
+`FontWeight` type with implicit conversions from both `string` and `FontWeights`. Existing calls
+still be usable:
+
+```csharp
+new FontUsage("NotoSans", size: 24)                       // weight omitted -> was ambiguous, now fine
+new FontUsage("NotoSans", weight: "Bold")                 // string still works
+new FontUsage("NotoSans", weight: FontWeights.Bold)       // enum still works
+```
+
+`FontUsage` also gained optional variable-axis overrides: `Fill`, `Grade`, `OpticalSize` (all
+nullable), plus a `ToVariation()` helper.
+
+### Bundled font files renamed
+
+Per-weight `NotoSans-{weight}.ttf` files were replaced with single variable files
+(`NotoSans-VF.ttf`, `NotoSans-ItalicVF.ttf`, `NotoSansSC-VF.ttf`, ... , `MaterialSymbols*-VF.ttf`).
+Apps that referenced the built-in static filenames directly should use the family name instead.
+
 # 2026/06/09
 
 ## Add source generator support for DI and code analyzer ([#102](https://github.com/HelloYeew/sakura/pull/102))

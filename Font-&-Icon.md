@@ -14,9 +14,15 @@ Sakura built-in primary font is [NotoSans](https://www.google.com/get/noto/) wit
 - Arabic (NotoSansArabic)
 - Devanagari / Hindi (NotoSansDevanagari)
 - Hebrew (NotoSansHebrew)
-- Emoji (NotoEmoji — monochrome)
+- Emoji (NotoColorEmoji, NotoEmoji for monochrome)
 
-All of these are embeded in the framework assembly and ship with the weight `Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`. NotoSans also includes italic variants.
+All of these are embedded in the framework assembly as variable fonts as a single file per family
+that provides every weight (`Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`, `SemiBold`, `Bold`,
+`ExtraBold`, `Black`) through the OpenType `wght` axis. NotoSans additionally ships a separate italic
+variable file. You still request weights the same way; the framework maps the weight you ask for onto
+the axis at render time.
+
+Note : Sakura still not support render the font that use COLRv1 vector font format like new NotoColorEmoji, please use bitmap font instead for now. (NotoColorEmoji we use is using bitmap version of it.)
 
 ### Render text in your application
 
@@ -33,9 +39,30 @@ new SpriteText
 Use [FontUsage](https://github.com/HelloYeew/sakura/blob/main/Sakura.Framework/Graphics/Text/FontUsage.cs) to specify font weight and style. If use default font, use `FontUsage.Default` and can use `FontUsage.Default.With()` to override individual properties. (Default font is `NotoSans Regular` 24px)
 
 ```csharp
-Font = FontUsage.Default.With(weight: "Regular", italic: true)
+Font = FontUsage.Default.With(weight: "Regular", italics: true)Font = FontUsage.Default.With(weight: FontWeights.Regular, italics: true)
 Font = FontUsage.Default.With(size: 32)
 ```
+
+### Variable fonts
+
+The framework auto-detects whether a loaded font is a variable font (one file, many weights via the
+`wght` axis) or a static font (one file per weight). Weight is selected with `FontWeights` or a weight-name
+string:
+
+```csharp
+Font = FontUsage.Default.With(weight: FontWeights.Bold)   // typed
+Font = FontUsage.Default.With(weight: "Bold")             // string (custom names allowed too)
+```
+
+To bundle your own variable family, drop in a single file and register it. The store recognises
+these filename conventions: `{Family}[wght].ttf`, `{Family}-VariableFont_wght.ttf`, or
+`{Family}-VF.ttf` (and the italic equivalents `{Family}-Italic[wght].ttf` / `-ItalicVF.ttf`):
+
+```csharp
+FontStore.AddFont(fontStorage, "MyFont-VF.ttf", alias: "MyFont");
+```
+
+All weights then resolve to that one instance.
 
 ### Use custom font
 
@@ -110,7 +137,7 @@ The line height and baseline are always driven by the primary font so metrics st
 
 ## Icon
 
-Sakura ships with the complete [Material Symbols](https://fonts.google.com/icons) icon set (outlined, rounded, sharp) embedded and ready to use. Icon are rendered as tet glyphs from a variable icon font so they scale cleanly at any size and respect `Color` like any drawable.
+Sakura ships with the complete [Material Symbols](https://fonts.google.com/icons) icon set (outlined, rounded, sharp) embedded and ready to use. Icon are rendered as text glyphs from a variable icon font so they scale cleanly at any size and respect `Color` like any drawable.
 
 ```csharp
 new IconSprite
@@ -131,6 +158,29 @@ IconUsage.PlayArrow
 IconUsage.VolumeUp
 IconUsage.Star
 ```
+
+Because Material Symbols are variable fonts, an `IconSprite` can vary the glyph per icon:
+
+```csharp
+new IconSprite
+{
+    Icon = IconUsage.Favorite,
+    IconSize = 32f,
+    Filled = true,                 // FILL axis: false = outlined (default), true = filled
+    IconWeight = FontWeights.Bold, // wght axis: match nearby text weight
+    Grade = 100,                   // GRAD axis (optional): emphasis, ~ -50..200
+    // OpticalSize is auto-derived from IconSize unless you set it explicitly
+}
+```
+
+- `Filled` toggles the `FILL` axis (0 <-> 1)
+- `IconWeight` drives `wght` (100–700) so icons can match surrounding text weight.
+- `Grade` fine-tunes emphasis via `GRAD`, useful on dark backgrounds.
+- `OpticalSize` (`opsz`) is set automatically from the render size; override it to pin a value.
+- `Style` (Outlined / Rounded / Sharp) still selects which font is used; the axes vary the glyph within it.
+
+Filled and outlined (and different weights) of the same icon are cached as distinct glyphs, so mixing
+them is cheap and correct.
 
 ### Using custom icon font
 

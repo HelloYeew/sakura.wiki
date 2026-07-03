@@ -39,7 +39,8 @@ new SpriteText
 Use [FontUsage](https://github.com/HelloYeew/sakura/blob/main/Sakura.Framework/Graphics/Text/FontUsage.cs) to specify font weight and style. If use default font, use `FontUsage.Default` and can use `FontUsage.Default.With()` to override individual properties. (Default font is `NotoSans Regular` 24px)
 
 ```csharp
-Font = FontUsage.Default.With(weight: "Regular", italics: true)Font = FontUsage.Default.With(weight: FontWeights.Regular, italics: true)
+Font = FontUsage.Default.With(weight: "Regular", italics: true)
+Font = FontUsage.Default.With(weight: FontWeights.Regular, italics: true)
 Font = FontUsage.Default.With(size: 32)
 ```
 
@@ -59,7 +60,8 @@ these filename conventions: `{Family}[wght].ttf`, `{Family}-VariableFont_wght.tt
 `{Family}-VF.ttf` (and the italic equivalents `{Family}-Italic[wght].ttf` / `-ItalicVF.ttf`):
 
 ```csharp
-FontStore.AddFont(fontStorage, "MyFont-VF.ttf", alias: "MyFont");
+FontStore.AddFontFamily(fontStorage, "MyFont");                    // upright only
+FontStore.AddFontFamily(fontStorage, "MyFont", hasItalics: true);
 ```
 
 All weights then resolve to that one instance.
@@ -77,8 +79,7 @@ public class YourCustomFontApp : App
         base.Load();
 
         var fontStorage = new EmbeddedResourceStorage(typeof(AppHost).Assembly, "YourGame.Resources");
-        FontStore.AddFont(fontStorage, "MyFont-Regular.ttf");
-        FontStore.AddFont(fontStorage, "MyFont-Bold.ttf");
+        FontStore.AddFontFamily(fontStorage, "MyFont");
     }
 }
 ```
@@ -104,8 +105,7 @@ new SpriteText
 
 ```csharp
     // Load all weights your font supports
-    FontStore.AddFont(fontStorage, "MySymbols-Regular.ttf");
-    FontStore.AddFont(fontStorage, "MySymbols-Bold.ttf");
+    FontStore.AddFontFamily(fontStorage, "MySymbols");
 
     // Register as a fallback — tried after all built-in fallbacks
     FontStore.AddFallbackFamily("MySymbols");
@@ -127,8 +127,10 @@ Replace all built-in fallbacks with your own:
 
 ### Naming convention
 
-The framework resolves a ``FontUsage` to a loaded font by combining family and weight into a key like `{Family}-{Weight}` (e.g. `NotoSans-Bold`, `MyFont-Regular`). Italic variants use the key `{Family}-{Weight}Italic` (e.g. `NotoSans-BoldItalic`), except Regular italic which is `{Family}-Italic`.
+The framework resolves a `FontUsage` to a loaded font by combining family and weight into a key like `{Family}-{Weight}` (e.g. `NotoSans-Bold`, `MyFont-Regular`). Italic variants use the key `{Family}-{Weight}Italic` (e.g. `NotoSans-BoldItalic`), except Regular italic which is `{Family}-Italic`.
 When you add a font, make sure the alias you give it matches this convention if you want weight and italic resolution to work correctly from `FontUsage`.
+
+Note : If you use `AddFontFamily`  to load a variable font, the framework will automatically register the matching font file for you.
 
 ### When the fallback system does automatically
 

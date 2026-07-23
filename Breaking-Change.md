@@ -1,5 +1,11 @@
 This page list the framework API breaking change or some major change to the framework.
 
+# 2026/07/23 (2026.723.0)
+
+## Refactor and rename all usage of british "colour" to american "color" ([#151](https://github.com/HelloYeew/sakura/pull/151))
+
+All method related to color that use british spelling "colour" now renamed to american spelling "color". This include method, property, parameter, field, enum, etc.
+
 # 2026/07/02 (2026.702.0)
 
 ## Add support for using variable font ([#129](https://github.com/HelloYeew/sakura/pull/129))

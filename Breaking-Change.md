@@ -1,5 +1,141 @@
 This page list the framework API breaking change or some major change to the framework.
 
+# 2026/08/21 (2026.821.0)
+
+## `LoadComplete` is now `protected` and only runs once driven by `CompleteLoad` ([51fc8ec](https://github.com/HelloYeew/sakura/commit/51fc8ece866e5111259e51d40707a31d2de3d4b8))
+
+There is a bug that `Drawable.LoadComplete()` can run twice in the same load pass, which is a problem for any override that does one-time setup. So I fixed it by making the override point `protected` and empty, and introducing a new public driver method that guards against double calls.
+
+### Which one do I use?
+
+**Override `LoadComplete`. Call `CompleteLoad`.** You will never do both, and the compiler stops you
+from swapping them: `LoadComplete` is `protected`, so nothing outside the class can call it, and
+`CompleteLoad` is not virtual, so nothing can override it.
+
+| What you are doing | What you use |
+|---|---|
+| Writing a drawable that needs one-time setup once its hierarchy is loaded | `protected override void LoadComplete()` — this is the everyday case |
+| Driving a tree by hand: a host, or a test that builds drawables without a game | call `CompleteLoad()` |
+
+In app code you will basically only ever write the first one. `CompleteLoad` exists for whoever owns
+the load pass `AppHost` and `Container` and it is public only so a hand-built tree in a test can
+be driven the same way.
+
+### Old flow vs new flow
+
+The change is one inversion: the guard used to live inside the method you override, and now it
+lives outside it.
+
+Before: your override was the entry point, so it wrapped the guard:
+
+```
+child.LoadComplete()                    <- public virtual: your override is the entry point
+├─ base.LoadComplete()
+│  ├─ already loaded? -> return         <- guard, only protects the lines below it
+│  ├─ LoadState = Loaded
+│  └─ OnLoadComplete(child)
+└─ your setup code                      <- runs either way: the guard is INSIDE the call above
+```
+
+Called a second time, the guard returned early and your setup code ran anyway. That is the whole
+bug: an early `return` in the base cannot skip the rest of the override that called it.
+
+After: the driver is the entry point, so the guard wraps your override:
+
+```
+child.CompleteLoad()                    <- public, non-virtual: framework entry point
+├─ already loaded? -> return            <- guard, now in front of everything
+├─ LoadState = Loaded
+├─ LoadComplete()                       <- protected virtual: your override, past the guard (empty)
+│  ├─ base.LoadComplete()
+│  └─ your setup code
+└─ OnLoadComplete(child)
+```
+
+Called a second time, it returns before reaching your override at all.
+
+The new shape:
+
+```csharp
+// Non-virtual. What parents and hosts call. Idempotent - safe on an already-loaded drawable.
+public void CompleteLoad()
+{
+    if (LoadState >= LoadState.Loaded)
+        return;
+
+    LoadState = LoadState.Loaded;
+    LoadComplete();
+    OnLoadComplete(this);
+}
+
+// The override point. Only CompleteLoad ever calls it.
+protected virtual void LoadComplete()
+{
+}
+```
+
+Because the hook is `protected`, nothing outside the inheritance chain can reach it even a `Container`
+cannot even call it on its own child, which is what forces the cascade through the guarded driver.
+An override running twice is now a compile-time impossibility rather than a convention.
+
+### Overrides must be `protected`
+
+Before:
+
+```csharp
+public override void LoadComplete()
+{
+    base.LoadComplete();
+    // ...
+}
+```
+
+After:
+
+```csharp
+protected override void LoadComplete()
+{
+    base.LoadComplete();
+    // ...
+}
+```
+
+`base.LoadComplete()` is still fine to call (the base body is now empty), so no override bodies need
+to change.
+
+### Completing a drawable is `CompleteLoad()`
+
+Anything that drives loading by hand like a host, a test that builds a tree without a game can call thedriver instead:
+
+Before:
+
+```csharp
+root.Load();
+root.LoadComplete();
+```
+
+After:
+
+```csharp
+root.Load();
+root.CompleteLoad();
+```
+
+Both migrations fail at compile time if missed, so there is nothing to find by hand.
+
+### `OnLoadComplete` now fires after the override
+
+The event moved to *after* `LoadComplete()` runs, so a subscriber sees a drawable whose own
+load-complete work has finished. Previously it fired before any override body.
+
+### `Load()` is unchanged, and still has the same hole
+
+`Container.Load()` cascades unconditionally too, so a `Load()` override body can still run twice in
+the same circumstances. It was left alone on purpose since `Load()` is a widely used place to add
+children (`App.Load`, `Screen.Load`, ...) and giving it the same treatment is a separate decision.
+Recommend to use `[BackgroundDependencyLoader]` for one-time setup during load, it is invoked from inside the
+guarded part of `Load()` and was never affected.
+
 # 2026/07/23 (2026.723.0)
 
 ## Refactor and rename all usage of british "colour" to american "color" ([#151](https://github.com/HelloYeew/sakura/pull/151))

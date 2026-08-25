@@ -1,6 +1,23 @@
 This page list the framework API breaking change or some major change to the framework.
 
-# 2026/08/21 (2026.821.0)
+# 2026/08/25 (2026.825.0)
+
+## Default `AudioManager` are now using SDL
+
+The default `AudioManager` are now using SDL instead of BASS for better latency and performance. If some problem persisted you can switch back to BASS in 2 ways:
+
+- `FrameworkConfigManager` to `BASS`
+- Override `CreateAudioManager` in `AppHost` to return `BassAudioManager`
+
+Note : If there are problem with SDL audio backend, the BASS still available as a fallback unless you override `CreateAudioManager` in `AppHost` to return your own `IAudioManager` implementation.
+
+## Default `ImageLoader` are now using routing image loader (Stb + ImageSharp)
+
+Based on the benchmark and testing in heavy-texture usage case, Stb performance is a lot better than ImageSharp from load time to easier memory management. But also in some case (like some really stange image format and EXIF information), ImageSharp still be required for load. That's why the default `ImageLoader` are now using routing image loader that will try to load with Stb first and fallback to ImageSharp if got something notice (e.g. detect `AutoOrient` EXIF information). As always, if you want to use ImageSharp as default or just use only Stb you can override `CreateImageLoader` in `AppHost` to return your own `IImageLoader`.
+
+Note : ImageSharp still available as a fallback unless you override `CreateImageLoader` in `AppHost` to return your own `IImageLoader` implementation.
+
+# 2026/08/21
 
 ## `LoadComplete` is now `protected` and only runs once driven by `CompleteLoad` ([51fc8ec](https://github.com/HelloYeew/sakura/commit/51fc8ece866e5111259e51d40707a31d2de3d4b8))
 
